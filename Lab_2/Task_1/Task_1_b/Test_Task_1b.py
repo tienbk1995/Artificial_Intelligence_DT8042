@@ -21,6 +21,7 @@ import main as main_module
 all_path_length_list = []
 all_cost_list = []
 all_expanded_nodes_list = []
+all_run_time_list = []
 
 if __name__ == "__main__":
 
@@ -35,27 +36,32 @@ if __name__ == "__main__":
         size_x, size_y = random.randint(30, 100), random.randint(45, 100)
         new_map, start_point, goal_point, obstacle_info = main_module.init_map([size_x, size_y])
 
-        greedy_path_euclidean, greedy_cost_euclidean, greedy_expanded_nodes_euclidean = main_module.formatting(
+        greedy_path_euclidean, greedy_cost_euclidean, greedy_expanded_nodes_euclidean, greedy_run_time_euclidean = \
+        main_module.measure_time(
             search_pf=lambda: greedy.greedy_search(map=new_map, start=start_point, goal=goal_point, 
                                                    heuristic=greedy.euclidean_distance
                                                 ))
 
-        greedy_path_manhattan, greedy_cost_manhattan, greedy_expanded_nodes_manhattan = main_module.formatting(
+        greedy_path_manhattan, greedy_cost_manhattan, greedy_expanded_nodes_manhattan, greedy_run_time_manhattan = \
+        main_module.measure_time(
             search_pf=lambda: greedy.greedy_search(map=new_map, start=start_point, goal=goal_point, 
                                                    heuristic=greedy.manhattan_distance
                                                 ))
 
-        astar_path_euclidean, astar_cost_euclidean, astar_expanded_nodes_euclidean = main_module.formatting(
+        astar_path_euclidean, astar_cost_euclidean, astar_expanded_nodes_euclidean, astar_run_time_euclidean = \
+        main_module.measure_time(
             search_pf=lambda: astar.A_star_search(map=new_map, start=start_point, goal=goal_point, 
                                                   heuristic=astar.euclidean_distance
                                                 ))
 
-        astar_path_manhattan, astar_cost_manhattan, astar_expanded_nodes_manhattan = main_module.formatting(
+        astar_path_manhattan, astar_cost_manhattan, astar_expanded_nodes_manhattan, astar_run_time_manhattan = \
+        main_module.measure_time(
             search_pf=lambda: astar.A_star_search(map=new_map, start=start_point, goal=goal_point, 
                                                   heuristic=astar.manhattan_distance
                                                 ))
 
-        astar_path_custom, astar_cost_custom, astar_expanded_nodes_custom = main_module.formatting(
+        astar_path_custom, astar_cost_custom, astar_expanded_nodes_custom, astar_run_time_custom = \
+        main_module.measure_time(
             search_pf=lambda: astar_new.A_star_search_custom(
                 map=new_map, start=start_point, goal=goal_point, obstacle_info=obstacle_info, 
                 heuristic=None, 
@@ -63,15 +69,20 @@ if __name__ == "__main__":
                 plot_map=astar_new.plot_relaxed_map if plot_results_each_test == 'y' else None
                 ))
 
-        rand_path, rand_cost, rand_expanded_nodes = main_module.formatting(
+        rand_path, rand_cost, rand_expanded_nodes, rand_run_time = \
+        main_module.measure_time(
             search_pf=lambda: unin_ran.randomS(map=new_map, start=start_point, goal=goal_point
                                             ))
 
-        BFS_path, BFS_cost, BFS_expanded_nodes = main_module.formatting(
+        BFS_path, BFS_cost, BFS_expanded_nodes, BFS_run_time = \
+        main_module.measure_time(
             search_pf=lambda: BFS.BFS(map=new_map, start=start_point, goal=goal_point
                                     ))
 
-        DFS_path, DFS_cost, DFS_expanded_nodes = main_module.formatting(
+
+
+        DFS_path, DFS_cost, DFS_expanded_nodes, DFS_run_time = \
+        main_module.measure_time(
             search_pf=lambda: DFS.DFS(map=new_map, start=start_point, goal=goal_point
                                     ))
 
@@ -115,10 +126,21 @@ if __name__ == "__main__":
             DFS_expanded_nodes, 
             astar_expanded_nodes_custom]
 
+        all_run_time = [
+            greedy_run_time_euclidean, 
+            greedy_run_time_manhattan, 
+            astar_run_time_euclidean, 
+            astar_run_time_manhattan, 
+            rand_run_time, 
+            BFS_run_time, 
+            DFS_run_time, 
+            astar_run_time_custom]
+
         all_path_length_list.append(all_path_length)
         all_cost_list.append(all_cost)
         all_expanded_nodes_list.append(all_expanded_nodes)
-    
+        all_run_time_list.append(all_run_time)
+
         if plot_results_each_test == "y":
             main_module.plot_path(new_map, greedy_path_euclidean, title_="Greedy Search with Euclidean Heuristic")
             main_module.plot_path(new_map, greedy_path_manhattan, title_="Greedy Search with Manhattan Heuristic")
@@ -132,11 +154,14 @@ if __name__ == "__main__":
             main_module.performance(all_path_length, all_cost, all_expanded_nodes)
 
     # Calculate average metrics after all tests
-    average_path_length, average_cost, average_expanded_nodes = main_module.calculate_performance_metrics(all_path_length_list, all_cost_list, all_expanded_nodes_list)
+    average_path_length, average_cost, average_expanded_nodes, average_run_time = \
+    main_module.calculate_performance_metrics(all_path_length_list, all_cost_list, 
+                                              all_expanded_nodes_list, all_run_time_list)
 
     if csv_output == "y":
         main_module.export_results_to_csv(average_path_length, average_cost, average_expanded_nodes, 
                                           [size_x, size_y], start_point, goal_point, number_of_tests,
+                                          average_run_time,
                                           filename="performance_metrics_1b.csv")
 
     if plot_results_avg == "y":

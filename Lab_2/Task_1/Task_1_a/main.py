@@ -87,7 +87,8 @@ def performance(path_length=[ ], cost=[ ], expanded_nodes=[ ]):
     plt.tight_layout()
     plt.show()
 
-def calculate_performance_metrics(path_length_list=[ ], cost_list=[ ], expanded_nodes_list=[ ]):
+def calculate_performance_metrics(path_length_list=[ ], cost_list=[ ], expanded_nodes_list=[ ]
+                                  , run_time_list=[ ]):
     algo_names = [
         "Greedy (Euclidean)",
         "Greedy (Manhattan)",
@@ -100,6 +101,7 @@ def calculate_performance_metrics(path_length_list=[ ], cost_list=[ ], expanded_
     path_length_avg = []
     cost_avg = []
     expanded_nodes_avg = []
+    run_time_avg = []
 
     for algo_idx in range(len(algo_names)):
         path_length_avg_algo = sum(test[algo_idx] for test in path_length_list) / len(path_length_list)
@@ -113,7 +115,11 @@ def calculate_performance_metrics(path_length_list=[ ], cost_list=[ ], expanded_
         expanded_nodes_avg_algo = sum(test[algo_idx] for test in expanded_nodes_list) / len(expanded_nodes_list)
         expanded_nodes_avg.append(expanded_nodes_avg_algo)
 
-    return path_length_avg, cost_avg, expanded_nodes_avg
+    for algo_idx in range(len(algo_names)):
+        run_time_avg_algo = sum(test[algo_idx] for test in run_time_list) / len(run_time_list)
+        run_time_avg.append(run_time_avg_algo)
+
+    return path_length_avg, cost_avg, expanded_nodes_avg, run_time_avg
 
 
 def export_results_to_csv(
@@ -124,7 +130,8 @@ def export_results_to_csv(
     start_point,
     goal_point,
     num_tests,
-    filename="Task_1b_Results.csv"
+    run_time,
+    filename="Task_1a_Results.csv"
 ):
 
     algorithms = [
@@ -146,6 +153,7 @@ def export_results_to_csv(
         "Goal Point": [str(goal_point)] * length_algorithms,
         "Number of Tests": [num_tests] * length_algorithms,
         "Algorithm": algorithms,
+        "Run Time": run_time,
         "Average Path Length": path_length_avg,
         "Average Cost": cost_avg,
         "Average Expanded Nodes": expanded_nodes_avg
@@ -160,6 +168,14 @@ def export_results_to_csv(
     df.to_csv(output_path, index=False)
 
     print(f"Results exported to: {output_path}")
+
+def measure_time(search_pf=False):
+    import time
+    start_time = time.time()
+    path, cost, expanded_nodes = search_pf()
+    end_time = time.time()
+    elapsed_time = end_time - start_time
+    return path, cost, expanded_nodes, elapsed_time
 
 if __name__ == "__main__":
     size_x, size_y = random.randint(20, 100), random.randint(20, 100)
