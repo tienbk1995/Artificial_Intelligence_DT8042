@@ -175,6 +175,7 @@ def measure_time(search_pf=False):
     path, cost, expanded_nodes = search_pf()
     end_time = time.time()
     elapsed_time = end_time - start_time
+    path = np.array(path)
     return path, cost, expanded_nodes, elapsed_time
 
 if __name__ == "__main__":

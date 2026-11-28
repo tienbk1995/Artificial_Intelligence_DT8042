@@ -101,7 +101,8 @@ def performance(path_length=[ ], cost=[ ], expanded_nodes=[ ]):
     plt.show()
 
 def calculate_performance_metrics(path_length_list=[ ], cost_list=[ ], 
-                                  expanded_nodes_list=[ ], run_time_list=[ ]):
+                                  expanded_nodes_list=[ ], run_time_list=[ ],
+                                  optimal_run_list=[ ]):
     algo_names = [
         "Greedy (Euclidean)",
         "Greedy (Manhattan)",
@@ -116,6 +117,8 @@ def calculate_performance_metrics(path_length_list=[ ], cost_list=[ ],
     cost_avg = []
     expanded_nodes_avg = []
     run_time_avg = []
+    optimal_run_hit_avg = []
+    optimal_run_miss_avg = []
 
     for algo_idx in range(len(algo_names)):
         path_length_avg_algo = sum(test[algo_idx] for test in path_length_list) / len(path_length_list)
@@ -133,7 +136,15 @@ def calculate_performance_metrics(path_length_list=[ ], cost_list=[ ],
         run_time_avg_algo = sum(test[algo_idx] for test in run_time_list) / len(run_time_list)
         run_time_avg.append(run_time_avg_algo)
 
-    return path_length_avg, cost_avg, expanded_nodes_avg, run_time_avg
+    for algo_idx in range(len(algo_names)):
+        optimal_run_hit_avg_algo = sum(test[algo_idx][0] for test in optimal_run_list) / len(optimal_run_list)
+        optimal_run_hit_avg.append(optimal_run_hit_avg_algo)
+
+    for algo_idx in range(len(algo_names)):
+        optimal_run_miss_avg_algo = sum(test[algo_idx][1] for test in optimal_run_list) / len(optimal_run_list)
+        optimal_run_miss_avg.append(optimal_run_miss_avg_algo)
+
+    return path_length_avg, cost_avg, expanded_nodes_avg, run_time_avg, optimal_run_hit_avg, optimal_run_miss_avg
 
 
 def export_results_to_csv(
@@ -145,6 +156,8 @@ def export_results_to_csv(
     goal_point,
     num_tests,
     run_time,
+    optimal_run_hit,
+    optimal_run_miss,
     filename="Task_1b_Results.csv"
 ):
 
@@ -171,7 +184,9 @@ def export_results_to_csv(
         "Run Time": run_time,
         "Average Path Length": path_length_avg,
         "Average Cost": cost_avg,
-        "Average Expanded Nodes": expanded_nodes_avg
+        "Average Expanded Nodes": expanded_nodes_avg,
+        "Optimal Run Hit": optimal_run_hit,
+        "Optimal Run Miss": optimal_run_miss
     }
 
     df = pd.DataFrame(results)
@@ -190,7 +205,19 @@ def measure_time(search_pf=False):
     path, cost, expanded_nodes = search_pf()
     end_time = time.time()
     elapsed_time = end_time - start_time
+    path = np.array(path)
     return path, cost, expanded_nodes, elapsed_time
+
+def measure_optimal_run(shortest_path_length, algo_path_length):
+    
+    if algo_path_length == shortest_path_length:
+        optimal_run_hit = 1.0
+        unsolved_run_hit = 0.0
+    else:
+        optimal_run_hit = 0.0
+        unsolved_run_hit = 1.0
+
+    return optimal_run_hit, unsolved_run_hit
 
 
 if __name__ == "__main__":

@@ -33,6 +33,9 @@ if __name__ == "__main__":
         size_x, size_y = random.randint(20, 100), random.randint(20, 100)
         new_map, start_point, goal_point = main_module.init_map([size_x, size_y])
 
+        BFS_path, BFS_cost, BFS_expanded_nodes, BFS_run_time = main_module.measure_time(
+            search_pf=lambda: BFS.BFS(map=new_map, start=start_point, goal=goal_point))
+
         greedy_path_euclidean, greedy_cost_euclidean, greedy_expanded_nodes_euclidean, greedy_run_time_euclidean = \
         main_module.measure_time(
             search_pf=lambda: greedy.greedy_search(map=new_map, start=start_point, goal=goal_point, 
@@ -55,9 +58,6 @@ if __name__ == "__main__":
 
         rand_path, rand_cost, rand_expanded_nodes, rand_run_time = main_module.measure_time(
             search_pf=lambda: unin_ran.randomS(map=new_map, start=start_point, goal=goal_point))
-
-        BFS_path, BFS_cost, BFS_expanded_nodes, BFS_run_time = main_module.measure_time(
-            search_pf=lambda: BFS.BFS(map=new_map, start=start_point, goal=goal_point))
 
         DFS_path, DFS_cost, DFS_expanded_nodes, DFS_run_time = main_module.measure_time(
             search_pf=lambda: DFS.DFS(map=new_map, start=start_point, goal=goal_point))
