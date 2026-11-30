@@ -16,7 +16,7 @@ import unin_DFS as DFS
 import in_greedy as greedy
 import in_astar as astar
 import validation as val
-from Lab_2.Task_1.Lib import lib as library
+from Lab_2.Task_1.Lib_Search import lib as library
 
 if __name__ == "__main__":
     size_x, size_y = random.randint(20, 100), random.randint(20, 100)

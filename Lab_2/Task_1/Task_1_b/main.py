@@ -18,7 +18,7 @@ import Lab_2.Task_1.Task_1_a.in_greedy as greedy
 import Lab_2.Task_1.Task_1_a.in_astar as astar
 import Lab_2.Task_1.Task_1_a.validation as val
 import in_astar_new as astar_new
-from Lab_2.Task_1.Lib import lib as library
+from Lab_2.Task_1.Lib_Search import lib as library
 
 
 
