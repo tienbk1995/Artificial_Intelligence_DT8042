@@ -99,6 +99,7 @@ def generateMap2d_obstacle(size_):
 
     map2d[goalp[1],goalp[0]] = -3
     #return map2d, [startp[1], startp[0]], [goalp[1], goalp[0]], [ytop, ybot]
+    # print(f'max x: {maxx}, min x: {minx}')
     return map2d, [ytop, ybot, minx]
 
 
@@ -157,7 +158,7 @@ def plotMap(map2d_, path_, title_ ='', *, vmin=None, vmax=None,
     locStart, locEnd = np.where(map2d_ == -2), np.where(map2d_ == -3)
     
     colorsMap2d[locStart[0][0]][locStart[1][0]] = [.0, .0, .0, 1.0]  # black
-    colorsMap2d[locEnd[0][0]][locEnd[1][0]] = [.0, .0, .0, .0]  # white
+    colorsMap2d[locEnd[0][0]][locEnd[1][0]] = [.0, .0, 1.0, 1.0]  # blue
 
     # Assign RGB Val for obstacle
     locObstacle = np.where(map2d_ == -1)
@@ -193,43 +194,66 @@ def plotMap(map2d_, path_, title_ ='', *, vmin=None, vmax=None,
     plt.show()
 
 
+def example_2dMap():
+    # create a map with obstacles randomly distributed
+    #  0 - Free cell
+    # -1 - Obstacle
+    # -2 - Start point
+    # -3 - Goal point
+    _map_ = generateMap2d([60, 60])
+    plt.clf()
+    plt.imshow(_map_)
+    plt.show()
 
-# create a map with obstacles randomly distributed
-#  0 - Free cell
-# -1 - Obstacle
-# -2 - Start point
-# -3 - Goal point
-_map_ = generateMap2d([60, 60])
-plt.clf()
-plt.imshow(_map_)
-plt.show()
+    # example for a solved_map
+    #  0 - unexpanded cell
+    # -1 - obstacle
+    # -2 - start point
+    # -3 - goal point
+    # positive_numbers - one type of the values described in lab2 description (heuristic cost, travel cost, cell total cost,...)
 
-# map with rotated-H shape obstacle and obstacles randomly distributed
-map_h_object, info = generateMap2d_obstacle([60, 60])
+    example_solved_map = _map_
+    example_solved_path = np.array([[xx, xx*2] if xx % 2 == 0 else [xx, xx+1] for xx in range(20)])
 
-# environment information
-print("map info: ")
-print("y top: ", info[0])
-print("t bot: ", info[1])
-print("x wall: ", info[2])
+    print("path", example_solved_path)
 
-plt.clf()
-plt.imshow(map_h_object)
-plt.show()
+    plotMap(example_solved_map, example_solved_path)
+
+def example_2dMap_Obstacle():
+    # map with rotated-H shape obstacle and obstacles randomly distributed
+    map_h_object, info = generateMap2d_obstacle([60, 60])
+
+    # environment information
+    print("map info: ")
+    print("y top: ", info[0])
+    print("t bot: ", info[1])
+    print("x wall: ", info[2])
+
+    plt.clf()
+    plt.imshow(map_h_object)
+    plt.show()
 
 
-# example for a solved_map
-#  0 - unexpanded cell
-# -1 - obstacle
-# -2 - start point
-# -3 - goal point
-# positive_numbers - one type of the values described in lab2 description (heuristic cost, travel cost, cell total cost,...)
+    # example for a solved_map
+    #  0 - unexpanded cell
+    # -1 - obstacle
+    # -2 - start point
+    # -3 - goal point
+    # positive_numbers - one type of the values described in lab2 description (heuristic cost, travel cost, cell total cost,...)
 
-example_solved_map = map_h_object
-example_solved_path = np.array([[xx, xx*2] if xx % 2 == 0 else [xx, xx+1] for xx in range(20)])
+    example_solved_map = map_h_object
+    example_solved_path = np.array([[xx, xx*2] if xx % 2 == 0 else [xx, xx+1] for xx in range(20)])
 
-print("path", example_solved_path)
+    # start_point = (np.where(example_solved_map == -2)[0][0], np.where(example_solved_map == -2)[1][0])
+    # goal_point = (np.where(example_solved_map == -3)[0][0], np.where(example_solved_map == -3)[1][0])
+    # start_point = tuple(map(int, start_point))
+    # goal_point = tuple(map(int, goal_point))
+    # print(f"Start point: {start_point}")
+    # print(f"Goal point: {goal_point}")
 
-plotMap(example_solved_map, example_solved_path)
+    print("path", example_solved_path)
 
+    plotMap(example_solved_map, example_solved_path)
+
+# example_2dMap_Obstacle()
 
