@@ -6,16 +6,23 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 def validate_path(map, path, start, goal):
 
+    valid_rules = False
+
     if path is None:
-        raise Exception("Error: no path found")
+        print("Error: no path found")
+        return valid_rules
 
     # Check starting position
     if tuple(path[0]) != start:
-        raise Exception("Error: Incorrect starting position")
+        print("Error: Incorrect starting position")
+        return valid_rules
+
 
     # Check goal position
     if tuple(path[-1]) != goal:
-        raise Exception("Error: Incorrect goal position")
+        print("Error: Incorrect goal position")
+        return valid_rules
+
 
     # Check obstacles and movements
     for i in range(len(path)):
@@ -24,7 +31,9 @@ def validate_path(map, path, start, goal):
 
         # Check obstacle
         if map[x][y] == -1:
-            raise Exception("Error: Path crosses an obstacle")
+            print("Error: Path crosses an obstacle")
+            return valid_rules
+
 
         # Check movement between consecutive positions
         if i > 0:
@@ -33,7 +42,11 @@ def validate_path(map, path, start, goal):
             distance = abs(x - previous[0]) + abs(y - previous[1])
 
             if distance != 1:
-                raise Exception("Error: Invalid movement")
+                print("Error: Invalid movement")
+                return valid_rules
 
-    print("Path is valid!")
-    return True
+    valid_rules = True
+
+    print("all rules are valid!")
+
+    return valid_rules
