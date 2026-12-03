@@ -181,6 +181,27 @@ if __name__ == "__main__":
             library.plot_path(new_map, BFS_path, title_="Breadth-First Search")
             library.plot_path(new_map, DFS_path, title_="Depth-First Search")
 
+        # Generate diagnostic plots for the first trial only.
+        if test_num == 0 and plot_results_each_test == "y":
+
+            diagnostic_data = {}
+
+            diagnostic_path, _, _ = astar.A_star_search(
+                map=new_map,
+                start=start_point,
+                goal=goal_point,
+                heuristic=astar.manhattan_distance,
+                diagnostics=diagnostic_data
+            )
+
+            if diagnostic_path is not None:
+                library.plot_diagnostics(
+                    new_map,
+                    diagnostic_path,
+                    diagnostic_data,
+                    title_prefix="A search manhattan heuristic"
+                )
+
     # Calculate average metrics after all tests
     average_path_length, average_cost, average_expanded_nodes, average_run_time, \
     average_optimal_run_hit, average_optimal_run_miss = \

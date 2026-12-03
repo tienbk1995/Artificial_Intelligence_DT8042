@@ -155,7 +155,15 @@ def reconstruct_path(came_from, start, goal):
 
     return path
 
-def A_star_search_custom(map, start, goal, obstacle_info=None, heuristic=None, make_custom_heuristic=None, plot_map=None):
+def A_star_search_custom(map, start, goal, obstacle_info=None, heuristic=None,
+                          make_custom_heuristic=None, plot_map=None, diagnostics=None
+                        ):
+
+    if diagnostics is not None:
+        diagnostics["h"] = np.zeros(map.shape, dtype=float)
+        diagnostics["g"] = np.zeros(map.shape, dtype=float)
+        diagnostics["f"] = np.zeros(map.shape, dtype=float)
+        diagnostics["order"] = np.zeros(map.shape, dtype=float)
 
     if make_custom_heuristic is not None:
         heuristic, relaxed_map = make_custom_heuristic(map, obstacle_info)
@@ -172,6 +180,11 @@ def A_star_search_custom(map, start, goal, obstacle_info=None, heuristic=None, m
     frontier = PriorityQueue()
     # add starting cell to open list
     frontier.add(start, start_cost)
+
+    if diagnostics is not None:
+        diagnostics["h"][start] = start_cost
+        diagnostics["g"][start] = 0
+        diagnostics["f"][start] = start_cost
 
     # path taken
     came_from = {start: None}
@@ -198,6 +211,14 @@ def A_star_search_custom(map, start, goal, obstacle_info=None, heuristic=None, m
         expanded_nodes += 1
         closed_set.add(current)
 
+        if diagnostics is not None:
+            h_value = heuristic(current, goal)
+
+            diagnostics["h"][current] = h_value
+            diagnostics["g"][current] = cost[current]
+            diagnostics["f"][current] = cost[current] + h_value
+            diagnostics["order"][current] = expanded_nodes
+
         # check if the goal is reached
         if current == goal:
             break
@@ -214,6 +235,12 @@ def A_star_search_custom(map, start, goal, obstacle_info=None, heuristic=None, m
                 # Implement cost function
                 neighbor_cost = heuristic(neighbor, goal)
                 priority = new_cost + neighbor_cost  # Total cost = cost to reach neighbor + heuristic
+
+                if diagnostics is not None:
+                    diagnostics["h"][neighbor] = neighbor_cost
+                    diagnostics["g"][neighbor] = new_cost
+                    diagnostics["f"][neighbor] = priority
+
                 frontier.add(neighbor, priority)
                 # add to path
                 came_from[neighbor] = current
