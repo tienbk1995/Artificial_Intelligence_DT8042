@@ -54,6 +54,30 @@ def plot_path(map, path=np.array([[xx, xx*2] if xx % 2 == 0 else [xx, xx+1] for 
     plot_path = np.asarray(path)[:, ::-1]
     pp.plotMap(map, plot_path, title_=title_)
 
+def plot_diagnostics(map, path, diagnostics, title_prefix="A*"):
+    diagnostic_info = [
+        ("h", "Heuristic h(x)"),
+        ("g", "Movement cost g(x)"),
+        ("f", "Total cost f(x)"),
+        ("order", "Expansion order")
+    ]
+
+    for key, label in diagnostic_info:
+        diagnostic_map = np.array(map, dtype=float, copy=True)
+
+        values = diagnostics[key]
+
+        # Preserve the original start, goal and obstacle markers.
+        mask = (values > 0) & (map == 0)
+        diagnostic_map[mask] = values[mask]
+
+        pp.plotMap(
+            diagnostic_map,
+            np.asarray(path)[:, ::-1],
+            title_=f"{title_prefix} - {label}",
+            colorbar_label=label
+        )
+
 def performance(algo_names=[], path_length=[ ], cost=[ ], 
                 expanded_nodes=[ ], run_time=[ ], optimal_run_hit=[ ], 
                 optimal_run_miss=[ ], title="Performance Metrics"):

@@ -98,7 +98,7 @@ if __name__ == "__main__":
                 map=new_map, start=start_point, goal=goal_point, obstacle_info=obstacle_info, 
                 heuristic=None, 
                 make_custom_heuristic=astar_new.make_custom_heuristic, 
-                plot_map=astar_new.plot_relaxed_map if plot_results_each_test == 'y' else None
+                plot_map=None, diagnostics=None
                 ))
         astar_path_custom_length = len(astar_path_custom) - 1 if astar_path_custom is not None else float('inf')
         optimal_run_hit_astar_custom, unsolved_run_hit_astar_custom = library.measure_optimal_run(shortest_path_length, astar_path_custom_length)
@@ -202,6 +202,30 @@ if __name__ == "__main__":
             library.plot_path(new_map, BFS_path, title_="Breadth-First Search")
             library.plot_path(new_map, DFS_path, title_="Depth-First Search")
             library.plot_path(new_map, astar_path_custom, title_="A* Search with Custom Heuristic")
+
+        # Generate diagnostic plots for the first trial only.
+        if test_num == 0 and plot_results_each_test == "y":
+
+            diagnostic_data = {}
+
+            diagnostic_path, _, _ = astar_new.A_star_search_custom(
+                map=new_map,
+                start=start_point,
+                goal=goal_point,
+                obstacle_info=obstacle_info,
+                heuristic=None,
+                make_custom_heuristic=astar_new.make_custom_heuristic,
+                plot_map=None,
+                diagnostics=diagnostic_data
+            )
+
+            if diagnostic_path is not None:
+                library.plot_diagnostics(
+                    new_map,
+                    diagnostic_path,
+                    diagnostic_data,
+                    title_prefix="A* Custom Heuristic - Rotated H"
+                )
 
     # Calculate average metrics after all tests
     average_path_length, average_cost, average_expanded_nodes, average_run_time, \
