@@ -27,7 +27,7 @@ currentBlockIndex = 0
 targetStartTime = World.getSimulationTime()
 
 def navigation():
-    if (obstacle["ultraLeft"] < OBSTACLE_THRESHOLD or obstacle["ultraRight"] < OBSTACLE_THRESHOLD): 
+    if (obstacle["ultraLeft"] < OBSTACLE_THRESHOLD and obstacle["ultraRight"] < OBSTACLE_THRESHOLD): 
         # Obstacle ahead detected
         act.A_spin(speed=SPEED_LIMIT, duration=DURATION_LIMIT, clockTime=-1, startTime=0)
         act.A_moveBackward(speed=SPEED_LIMIT, duration=DURATION_LIMIT, clockTime=-1, startTime=0)

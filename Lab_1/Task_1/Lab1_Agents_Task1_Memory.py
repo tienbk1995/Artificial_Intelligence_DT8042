@@ -150,7 +150,7 @@ def chooseAlternativeAction(ultraLeft=None, ultraRight=None):
 # Navigation function to handle obstacle avoidance based on sensor readings and robot's memory
 def navigation(robot=robot):
     
-    if (obstacle["ultraLeft"] < OBSTACLE_THRESHOLD or obstacle["ultraRight"] < OBSTACLE_THRESHOLD): 
+    if (obstacle["ultraLeft"] < OBSTACLE_THRESHOLD and obstacle["ultraRight"] < OBSTACLE_THRESHOLD): 
         # Obstacle ahead detected
         if getFailedActionCount() >= 2:
             print("Recent actions have been unsuccessful. Considering alternative strategies.")
