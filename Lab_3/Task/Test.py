@@ -1,71 +1,87 @@
 import numpy as np
+import time
 
 # Init map parameters
-file_name = input("Enter the name of the grid file (e.g., grid1): ") + ".txt"
-file1 = open(f"C:\\Users\\Tien Phan\\OneDrive\\Desktop\\Halmstad_2026\\Programme\\Materials\\Semester_1\\Artificial_Intelligence_DT8042\\Lab\\All_Lab\\Lab_3\\Task\\{file_name}", 'r') 
-(W, H) = [t(s) for t,s in zip((int,int),file1.readline().split())]
-noise = [t(s) for t,s in zip((float,str),file1.readline().split())][0]
-immediate_rewards = [t(s) for t,s in zip((float,str),file1.readline().split())][0]
-N = W*H #total number of states
-NA = 4 #number of actions
-T = np.zeros((N,N,NA)) #state transition probabilities
-Directions = np.array(['L','R','U','D'])
-Rewards = np.zeros((N,1)) + immediate_rewards #immediate rewards
-Terminals = np.zeros((N,1)) #terminal states
-Walls = np.zeros((N,1)) #(internal) wall states
-prob1 = 1-noise
-prob2 = noise/2
-while True: 
-    line = file1.readline() 
-    if not line: 
-        break
-    if line.find('T') != -1:
-        (_,x, y, r) = [t(s) for t,s in zip((str,int,int,float),line.split())]
-        Terminals[y*W+x] = 1
-        Rewards[y*W+x] = r
-    if line.find('W') != -1:
-        (_,x, y) = [t(s) for t,s in zip((str,int,int),line.split())]
-        Walls[y*W+x] = 1     
-file1.close()
-for i in range(W):
-    for j in range(H):
-        if i+1<W and Walls[j*W+i+1]==0: #not wall on the right
-            T[j*W+i,j*W+i+1,1] += prob1 
-            T[j*W+i,j*W+i+1,2] += prob2
-            T[j*W+i,j*W+i+1,3] += prob2
-        else:
-            T[j*W+i,j*W+i,1] += prob1 
-            T[j*W+i,j*W+i,2] += prob2
-            T[j*W+i,j*W+i,3] += prob2
-        if i-1>=0 and Walls[j*W+i-1]==0: #not wall on the left
-            T[j*W+i,j*W+i-1,0] += prob1 
-            T[j*W+i,j*W+i-1,2] += prob2
-            T[j*W+i,j*W+i-1,3] += prob2
-        else:
-            T[j*W+i,j*W+i,0] += prob1 
-            T[j*W+i,j*W+i,2] += prob2
-            T[j*W+i,j*W+i,3] += prob2
-        if j+1<H and Walls[(j+1)*W+i]==0: #not wall below
-            T[j*W+i,(j+1)*W+i,3] += prob1 
-            T[j*W+i,(j+1)*W+i,0] += prob2
-            T[j*W+i,(j+1)*W+i,1] += prob2
-        else:
-            T[j*W+i,j*W+i,3] += prob1 
-            T[j*W+i,j*W+i,0] += prob2
-            T[j*W+i,j*W+i,1] += prob2       
-        if j-1>=0 and Walls[(j-1)*W+i]==0: #not wall above
-            T[j*W+i,(j-1)*W+i,2] += prob1 
-            T[j*W+i,(j-1)*W+i,0] += prob2
-            T[j*W+i,(j-1)*W+i,1] += prob2
-        else:
-            T[j*W+i,j*W+i,2] += prob1 
-            T[j*W+i,j*W+i,0] += prob2
-            T[j*W+i,j*W+i,1] += prob2
+def Init_map(map_file):
+    file1 = open(f"C:\\Users\\Tien Phan\\OneDrive\\Desktop\\Halmstad_2026\\Programme\\Materials\\Semester_1\\Artificial_Intelligence_DT8042\\Lab\\All_Lab\\Lab_3\\Task\\{map_file}", 'r') 
+    (W, H) = [t(s) for t,s in zip((int,int),file1.readline().split())]
+    noise = [t(s) for t,s in zip((float,str),file1.readline().split())][0]
+    immediate_rewards = [t(s) for t,s in zip((float,str),file1.readline().split())][0]
+    N = W*H #total number of states
+    NA = 4 #number of actions
+    T = np.zeros((N,N,NA)) #state transition probabilities
+    Directions = np.array(['L','R','U','D'])
+    Rewards = np.zeros((N,1)) + immediate_rewards #immediate rewards
+    Terminals = np.zeros((N,1)) #terminal states
+    Walls = np.zeros((N,1)) #(internal) wall states
+    prob1 = 1-noise
+    prob2 = noise/2
+    while True: 
+        line = file1.readline() 
+        if not line: 
+            break
+        if line.find('T') != -1:
+            (_,x, y, r) = [t(s) for t,s in zip((str,int,int,float),line.split())]
+            Terminals[y*W+x] = 1
+            Rewards[y*W+x] = r
+        if line.find('W') != -1:
+            (_,x, y) = [t(s) for t,s in zip((str,int,int),line.split())]
+            Walls[y*W+x] = 1     
+    file1.close()
+    for i in range(W):
+        for j in range(H):
+            if i+1<W and Walls[j*W+i+1]==0: #not wall on the right
+                T[j*W+i,j*W+i+1,1] += prob1 
+                T[j*W+i,j*W+i+1,2] += prob2
+                T[j*W+i,j*W+i+1,3] += prob2
+            else:
+                T[j*W+i,j*W+i,1] += prob1 
+                T[j*W+i,j*W+i,2] += prob2
+                T[j*W+i,j*W+i,3] += prob2
+            if i-1>=0 and Walls[j*W+i-1]==0: #not wall on the left
+                T[j*W+i,j*W+i-1,0] += prob1 
+                T[j*W+i,j*W+i-1,2] += prob2
+                T[j*W+i,j*W+i-1,3] += prob2
+            else:
+                T[j*W+i,j*W+i,0] += prob1 
+                T[j*W+i,j*W+i,2] += prob2
+                T[j*W+i,j*W+i,3] += prob2
+            if j+1<H and Walls[(j+1)*W+i]==0: #not wall below
+                T[j*W+i,(j+1)*W+i,3] += prob1 
+                T[j*W+i,(j+1)*W+i,0] += prob2
+                T[j*W+i,(j+1)*W+i,1] += prob2
+            else:
+                T[j*W+i,j*W+i,3] += prob1 
+                T[j*W+i,j*W+i,0] += prob2
+                T[j*W+i,j*W+i,1] += prob2       
+            if j-1>=0 and Walls[(j-1)*W+i]==0: #not wall above
+                T[j*W+i,(j-1)*W+i,2] += prob1 
+                T[j*W+i,(j-1)*W+i,0] += prob2
+                T[j*W+i,(j-1)*W+i,1] += prob2
+            else:
+                T[j*W+i,j*W+i,2] += prob1 
+                T[j*W+i,j*W+i,0] += prob2
+                T[j*W+i,j*W+i,1] += prob2
+    return W, H, N, NA, T, Directions, Rewards, Terminals, Walls
 # End of map parameters initialization
+
+# Performance helper - Measure the execution time of a function
+
+factor_util = {
+    "vi_iterations": 0,
+    "pi_evaluations": 0,
+    "pi_improvements": 0
+}
+
+def measure_convergence_time(func, *args):
+    start_time = time.time()  # Record the start time
+    result = func(*args)  # Execute the function with provided arguments
+    end_time = time.time()  # Record the end time
+    convergence_time = end_time - start_time  # Calculate the execution time
+    return result, convergence_time  # Return the result of the function and its execution time
 
 # Helper - Visualize the Grid World environment
 def visualize_grid_world(W, H, Walls, Terminals, Rewards):
-    print("grid file name is", file_name)
     grid = np.full((H, W), '.', dtype=object)
 
     # Mark internal walls
@@ -85,13 +101,13 @@ def visualize_grid_world(W, H, Walls, Terminals, Rewards):
 
 # Helper - Display map results for each algorithm
 def display_map(algo_value, algo_policy):
-    print("---------Start--------------------------------------------------")
     print(algo_value.reshape((H,W)))
     maze = Directions[algo_policy.astype(int)]
     maze[Walls==1] = 'W'
     maze[Terminals==1] = 'G'
     print(maze.reshape((H,W)))
-    print("---------End----------------------------------------------------")
+
+
 
 # Main algorithms for solving the Grid World environment
 def value_iteration(gamma, T, Rewards, Terminals, Walls):   
@@ -109,6 +125,7 @@ def value_iteration(gamma, T, Rewards, Terminals, Walls):
             for a in range(NA): # Loop through all actions to compute their Q-values
                 # Compute the Q-value for the current state-action pair using the Bellman equation
                 Q[a,0] = Rewards[s,0] + gamma*np.dot(T[s,:,a],V[:,0])
+                factor_util["vi_iterations"] += 1  # Increment the iteration count for performance tracking
             # Update the value function and policy for the current state based on the maximum Q-value
             V[s] = np.max(Q)
             # Update the policy for the current state to choose the action with the highest Q-value
@@ -139,6 +156,7 @@ def policy_iteration(gamma, T, Rewards, Terminals, Walls):
                     continue
                 # Update the value function based on the current policy
                 a = int(Policy[s,0])
+                factor_util["pi_evaluations"] += 1
                 VP[s,0] = Rewards[s,0] + gamma*np.dot(T[s,:,a],VP[:,0])
             # Break if the value function has converged
             if np.sum(np.abs(VP-VP_old))<convergence:
@@ -157,6 +175,7 @@ def policy_iteration(gamma, T, Rewards, Terminals, Walls):
             new_policy = np.argmax(Q) # Choose the action with the highest Q-value as the new policy
             if new_policy != old_policy: # Compare the new policy with the old one to check for stability
                 Is_Policy_Stable = False # Policy has changed, so it is not stable yet, keep Policy iteration going
+            factor_util["pi_improvements"] += 1
             Policy[s] = new_policy # Update the current policy for the next iteration or final output
     return VP, Policy
 
@@ -248,30 +267,58 @@ if __name__ == "__main__":
     epsilon = 0.5 # Exploration rate for Q-learning
     N_episodes = 20000 # Number of episodes for TD and Q-learning
 
-    List_of_algorithms = [
-                          "V_VU", 
-                          "V_PI", 
-                          "V_TD", 
-                          "V_Q"
-                          ]
+    grid_files = ["grid1.txt", "grid2.txt", "grid3.txt"]  # List of grid files to test
 
-    #Value iteration
-    if "V_VU" in List_of_algorithms:
-        V_VI, Policy_VI = value_iteration(gamma, T, Rewards, Terminals, Walls)
-        print("Value Iteration:")
-        display_map(V_VI, Policy_VI)
-    #Policy iteration
-    if "V_PI" in List_of_algorithms:
-        V_PI, Policy_PI = policy_iteration(gamma, T, Rewards, Terminals, Walls)
-        print("Policy Iteration:")
-        display_map(V_PI, Policy_PI)
-    #TD-Learning
-    if "V_TD" in List_of_algorithms:
-        V_TD, Policy_TD = TD_learning(N_episodes, alpha, gamma, T, Rewards, Terminals, Walls)
-        print("TD-Learning:")
-        display_map(V_TD, Policy_TD)
-    #Q-Learning
-    if "V_Q" in List_of_algorithms:
-        V_Q, Policy_Q = Q_learning(N_episodes, epsilon, alpha, gamma, T, Rewards, Terminals, Walls)
-        print("Q-Learning:")
-        display_map(V_Q, Policy_Q)
+    for grid_file in grid_files:
+        print(f"Testing on grid file: {grid_file}")
+        print("---------------------------------------------------------------------------------------")
+
+        W, H, N, NA, T, Directions, Rewards, Terminals, Walls = Init_map(grid_file)  # Initialize the map parameters using the first grid file
+
+        List_of_algorithms = [
+                            "V_VU", 
+                            "V_PI", 
+                            "V_TD", 
+                            "V_Q"
+                            ]
+
+        #Value iteration
+        if "V_VU" in List_of_algorithms:
+            print("---------Start of Value Iteration--------------------------------------------------")
+            (V_VI, Policy_VI), convergence_time = measure_convergence_time(value_iteration, gamma, T, Rewards, Terminals, Walls)
+            print("Value Iteration:")
+            display_map(V_VI, Policy_VI)
+            print(f"Value Iteration Convergence Time: {convergence_time:.6f} seconds")
+            print("Value Iterations:", factor_util["vi_iterations"])
+            print("---------End of Value Iteration----------------------------------------------------")
+
+        #Policy iteration
+        if "V_PI" in List_of_algorithms:
+            print("---------Start of Policy Iteration--------------------------------------------------")
+            (V_PI, Policy_PI), convergence_time = measure_convergence_time(policy_iteration, gamma, T, Rewards, Terminals, Walls)
+            print("Policy Iteration:")
+            display_map(V_PI, Policy_PI)
+            print(f"Policy Iteration Convergence Time: {convergence_time:.6f} seconds")
+            print("Policy Evaluations:", factor_util["pi_evaluations"])
+            print("Policy Improvements:", factor_util["pi_improvements"])
+            print("---------End of Policy Iteration----------------------------------------------------")
+
+        #TD-Learning
+        if "V_TD" in List_of_algorithms:
+            print("---------Start of TD-Learning--------------------------------------------------")
+            (V_TD, Policy_TD), convergence_time = measure_convergence_time(TD_learning, N_episodes, alpha, gamma, T, Rewards, Terminals, Walls)
+            print("TD-Learning:")
+            display_map(V_TD, Policy_TD)
+            print(f"TD-Learning Convergence Time: {convergence_time:.6f} seconds")
+            print("---------End of TD-Learning----------------------------------------------------")
+
+        #Q-Learning
+        if "V_Q" in List_of_algorithms:
+            print("---------Start of Q-Learning--------------------------------------------------")
+            (V_Q, Policy_Q), convergence_time = measure_convergence_time(Q_learning, N_episodes, epsilon, alpha, gamma, T, Rewards, Terminals, Walls)
+            print("Q-Learning:")
+            display_map(V_Q, Policy_Q)
+            print(f"Q-Learning Convergence Time: {convergence_time:.6f} seconds")
+            print("---------End of Q-Learning----------------------------------------------------")
+
+        print(f"---------------------End of Test: {grid_file}--------------------------------\n")
