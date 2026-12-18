@@ -140,7 +140,8 @@ def value_iteration(gamma, T, Rewards, Terminals, Walls):
 def policy_iteration(gamma, T, Rewards, Terminals, Walls): 
     N, NA = T.shape[0], T.shape[2] # Init states and actions
     VP = np.zeros((N,1)) # Init value function
-    Policy = np.random.randint(0,NA,size=(N,1)) # Init random policy, choosing a random action for each state
+    # Policy = np.random.randint(0,NA,size=(N,1)) # Init random policy, choosing a random action for each state
+    Policy = np.ones((N,1)) # Init policy, choosing the second action for each state
     convergence = 1e-10 # Convergence threshold for policy evaluation
     Is_Policy_Stable = False
     # Implement PI
@@ -186,7 +187,9 @@ def TD_learning(N_episodes, alpha, gamma, T, Rewards, Terminals, Walls):
     max_steps = 1000 # Maximum number of steps per episode to prevent infinite loops
     V = np.zeros((N,1))
     # Initialize a random policy for the agent to follow during the learning process
-    Policy = np.random.randint(0,NA,size=(N,1)) #
+    # Policy = np.random.randint(0,NA,size=(N,1))
+    Policy = np.ones((N,1)) # Init policy, choosing the second action for each state
+
     V[Terminals[:,0]==1] = Rewards[Terminals[:,0]==1]
     # Implement TD
     # Keep iterating through episodes to learn the value function under a fixed policy
