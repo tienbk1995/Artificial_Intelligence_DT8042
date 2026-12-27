@@ -1,9 +1,11 @@
 import numpy as np
-import time
-
+import os, time, random, bisect
+import matplotlib; matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 # Init map parameters
 def Init_map(map_file):
-    file1 = open(f"C:\\Users\\Tien Phan\\OneDrive\\Desktop\\Halmstad_2026\\Programme\\Materials\\Semester_1\\Artificial_Intelligence_DT8042\\Lab\\All_Lab\\Lab_3\\Task\\{map_file}", 'r') 
+    file1 = open(map_file, 'r')
     (W, H) = [t(s) for t,s in zip((int,int),file1.readline().split())]
     noise = [t(s) for t,s in zip((float,str),file1.readline().split())][0]
     immediate_rewards = [t(s) for t,s in zip((float,str),file1.readline().split())][0]
@@ -273,20 +275,21 @@ if __name__ == "__main__":
     grid_files = ["grid1.txt", "grid2.txt", "grid3.txt"]  # List of grid files to test
 
     for grid_file in grid_files:
+        for k in factor_util: factor_util[k] = 0
         print(f"Testing on grid file: {grid_file}")
         print("---------------------------------------------------------------------------------------")
 
         W, H, N, NA, T, Directions, Rewards, Terminals, Walls = Init_map(grid_file)  # Initialize the map parameters using the first grid file
 
         List_of_algorithms = [
-                            "V_VU", 
+                            "V_VI", 
                             "V_PI", 
                             "V_TD", 
                             "V_Q"
                             ]
 
         #Value iteration
-        if "V_VU" in List_of_algorithms:
+        if "V_VI" in List_of_algorithms:
             print("---------Start of Value Iteration--------------------------------------------------")
             (V_VI, Policy_VI), convergence_time = measure_convergence_time(value_iteration, gamma, T, Rewards, Terminals, Walls)
             print("Value Iteration:")
@@ -325,3 +328,172 @@ if __name__ == "__main__":
             print("---------End of Q-Learning----------------------------------------------------")
 
         print(f"---------------------End of Test: {grid_file}--------------------------------\n")
+# ===== Task 3c-e and Task 4 experiments =====
+
+
+M4 = {'L':(-1,0),'R':(1,0),'U':(0,-1),'D':(0,1)}
+# clockwise order: the noise goes to the two neighbouring directions (+-45 degrees)
+M8 = {'U':(0,-1),'UR':(1,-1),'R':(1,0),'DR':(1,1),'D':(0,1),'DL':(-1,1),'L':(-1,0),'UL':(-1,-1)}
+# Folder with the grid files (same folder that Init_map uses)
+GRID_DIR = "."
+GRIDS = ["grid1.txt","grid2.txt","grid3.txt"]
+
+def load(path, moves, reward=None):
+    L = [l.split('#')[0].split() for l in open(path)]
+    L = [l for l in L if l]
+    W,H = int(L[0][0]), int(L[0][1]); noise = float(L[1][0])
+    r = float(L[2][0]) if reward is None else reward
+    N = W*H; names = list(moves); NA = len(names)
+    R = np.full(N, r); term = np.zeros(N,bool); wall = np.zeros(N,bool)
+    for l in L[3:]:
+        s = int(l[2])*W+int(l[1])
+        if l[0]=='T': term[s]=True; R[s]=float(l[3])
+        else: wall[s]=True
+    side = ({'L':'UD','R':'UD','U':'LR','D':'LR'} if NA==4 else
+            {n:(names[(i-1)%8],names[(i+1)%8]) for i,n in enumerate(names)})
+    T = np.zeros((N,N,NA))
+    for s in range(N):
+        x,y = s%W, s//W
+        for a,n in enumerate(names):
+            for d,p in [(n,1-noise)]+[(k,noise/2) for k in side[n]]:
+                dx,dy = moves[d]; i,j = x+dx, y+dy
+                s1 = j*W+i if 0<=i<W and 0<=j<H and not wall[j*W+i] else s
+                T[s,s1,a] += p
+    return dict(W=W,H=H,N=N,NA=NA,T=T,R=R,term=term,wall=wall,names=names)
+
+def free(m): return np.where(~m['term'] & ~m['wall'])[0]
+def qvals(m,V,s,g=1.0): return m['R'][s] + g*(V @ m['T'][s])
+
+def ex_value_iteration(m, tol=1e-10, maxit=5000):
+    V = np.where(m['term'], m['R'], 0.0); P = np.zeros(m['N'],int)
+    for it in range(1,maxit+1):
+        old = V.copy()
+        for s in free(m):
+            q = qvals(m,V,s); V[s]=q.max(); P[s]=q.argmax()
+        if np.abs(V-old).sum()<tol: break
+    return V,P,it
+
+def evaluate(m,P,V=None,tol=1e-10,maxit=5000):
+    V = np.where(m['term'], m['R'], 0.0) if V is None else V.copy()
+    for it in range(1,maxit+1):
+        old = V.copy()
+        for s in free(m): V[s] = m['R'][s] + V @ m['T'][s,:,P[s]]
+        if np.abs(V-old).sum()<tol: break
+    return V,it
+
+def ex_policy_iteration(m):
+    P = np.full(m['N'],1); V = None; sweeps = 0
+    for rounds in range(1,101):
+        V,k = evaluate(m,P,V); sweeps += k; stable = True
+        for s in free(m):
+            q = qvals(m,V,s); a = q.argmax()
+            if q[a] > q[P[s]] + 1e-9: P[s]=a; stable=False
+        if stable: break
+    return V,P,rounds,sweeps
+
+def alpha_at(kind, a0, e, n):
+    if kind=="const": return a0
+    if kind=="decay": return a0*0.9999**e
+    return 10.0/(9.0+n)          # "visits": 1/n-type schedule
+
+def td(m,P,episodes,alpha=0.9,kind="decay",seed=0,max_steps=1000):
+    rng = random.Random(seed); S = free(m).tolist()
+    cdf = [np.cumsum(m['T'][s,:,P[s]]).tolist() for s in range(m['N'])]
+    V = np.where(m['term'], m['R'], 0.0).tolist(); R = m['R'].tolist()
+    term = m['term'].tolist(); n = [0]*m['N']; last = m['N']-1
+    for e in range(episodes):
+        s = rng.choice(S); k = 0
+        al = alpha_at(kind,alpha,e,1)
+        while not term[s] and k<max_steps:
+            s1 = min(bisect.bisect_right(cdf[s], rng.random()), last)
+            n[s]+=1
+            if kind=="visits": al = 10.0/(9.0+n[s])
+            V[s] += al*(R[s]+V[s1]-V[s]); s=s1; k+=1
+    return np.array(V)
+
+def q_learning(m,episodes,alpha=0.9,epsilon=0.5,kind="decay",eps_decay=0.9999,seed=0,max_steps=1000):
+    rng = random.Random(seed); S = free(m).tolist(); NA = m['NA']; last = m['N']-1
+    cdf = [[np.cumsum(m['T'][s,:,a]).tolist() for a in range(NA)] for s in range(m['N'])]
+    R = m['R'].tolist(); term = m['term'].tolist()
+    Q = [[R[s] if term[s] else 0.0]*NA for s in range(m['N'])]
+    n = [[0]*NA for _ in range(m['N'])]; eps = epsilon
+    for e in range(episodes):
+        s = rng.choice(S); k = 0
+        al = alpha_at(kind,alpha,e,1)
+        while not term[s] and k<max_steps:
+            q = Q[s]
+            a = rng.randrange(NA) if rng.random()<eps else q.index(max(q))
+            s1 = min(bisect.bisect_right(cdf[s][a], rng.random()), last)
+            n[s][a]+=1
+            if kind=="visits": al = 10.0/(9.0+n[s][a])
+            q[a] += al*(R[s]+max(Q[s1])-q[a]); s=s1; k+=1
+        eps *= eps_decay
+    Q = np.array(Q)
+    V = np.where(m['term'], m['R'], np.where(m['wall'],0.0,Q.max(1)))
+    return V, Q.argmax(1)
+
+def rmse(m,V,ref): f=free(m); return float(np.sqrt(np.mean((V[f]-ref[f])**2)))
+def agreement(m,P,Vstar):
+    f = free(m); ok=0
+    for s in f:
+        q = qvals(m,Vstar,s); ok += q[P[s]] >= q.max()-1e-6
+    return 100*ok/len(f)
+
+def show(m,V,P):
+    g = np.array([m['names'][a] for a in P],dtype=object)
+    g[m['wall']]='W'; g[m['term']]='G'
+    print(np.round(V,3).reshape(m['H'],m['W'])); print(g.reshape(m['H'],m['W']))
+
+SEEDS = range(5)
+def avg(rows): return np.round(np.mean(rows,axis=0),3), np.round(np.std(rows,axis=0),3)
+
+def run(label, moves):
+    for g in GRIDS:
+        path = os.path.join(GRID_DIR,g); m = load(path,moves); print(f"\n######## {label} {g}")
+        ts=[]; 
+        for _ in range(3):
+            t=time.perf_counter(); V,P,it = ex_value_iteration(m); t1=time.perf_counter()-t
+            t=time.perf_counter(); Vp,Pp,rounds,sw = ex_policy_iteration(m); ts.append((t1,time.perf_counter()-t))
+        print("VI/PI time s", np.median(ts,axis=0).round(4), "VI sweeps",it,"PI rounds",rounds,"PI eval sweeps",sw, "max diff",np.abs(V-Vp).max())
+        show(m,V,P)
+        for r in (-2,-0.4,-0.04,-0.001):
+            mr=load(path,moves,r); Vr,Pr,_=ex_value_iteration(mr); print("reward",r); show(mr,Vr,Pr)
+        right = np.full(m['N'], m['names'].index('R')); Vright,_ = evaluate(m,right)
+        a = avg([[rmse(m,td(m,right,20000,seed=k),Vright), rmse(m,td(m,P,20000,seed=k),V)] for k in SEEDS])
+        print("TD rmse [fixed Right vs its V^pi, optimal pi vs V*]", a)
+        res=[]
+        for k in SEEDS:
+            t=time.perf_counter(); Vq,Pq=q_learning(m,20000,seed=k)
+            res.append([rmse(m,Vq,V), agreement(m,Pq,V), time.perf_counter()-t])
+        print("Q [rmse, policy%, time]", avg(res))
+        t=time.perf_counter(); td(m,P,20000); print("TD time",round(time.perf_counter()-t,2))
+        print("-- alpha (TD under pi*, Q)")
+        for kind,al in [("const",0.1),("const",0.5),("const",0.9),("decay",0.1),("decay",0.5),("decay",0.9),("visits",None)]:
+            rows=[]
+            for k in SEEDS:
+                Vq,Pq=q_learning(m,20000,alpha=al or 1,kind=kind,seed=k)
+                rows.append([rmse(m,td(m,P,20000,al or 1,kind,k),V), rmse(m,Vq,V), agreement(m,Pq,V)])
+            print(kind,al,"[td_rmse,q_rmse,q_pol]",avg(rows))
+        print("-- epsilon")
+        for eps,d in [(0,0.9999),(0.1,0.9999),(0.5,0.9999),(0.9,0.9999),(1,0.9999),(0.1,1.0),(0.5,1.0),(0.9,1.0)]:
+            rows=[]
+            for k in SEEDS:
+                Vq,Pq=q_learning(m,20000,epsilon=eps,eps_decay=d,seed=k)
+                rows.append([rmse(m,Vq,V), agreement(m,Pq,V)])
+            print("eps",eps,"decay",d,"[rmse,pol]",avg(rows))
+        print("-- episodes")
+        Ns=[100,500,1000,5000,20000,50000]; curve=[]
+        for N in Ns:
+            rows=[]
+            for k in SEEDS:
+                Vq,Pq=q_learning(m,N,seed=k)
+                rows.append([rmse(m,td(m,P,N,seed=k),V), rmse(m,Vq,V), agreement(m,Pq,V)])
+            mean,std=avg(rows); curve.append(mean); print(N,"[td_rmse,q_rmse,q_pol]",mean,std)
+        curve=np.array(curve)
+        plt.figure(figsize=(5,3.2))
+        plt.loglog(Ns,curve[:,0],'o-',label='TD (pi*)'); plt.loglog(Ns,curve[:,1],'s-',label='Q-learning')
+        plt.xlabel('episodes'); plt.ylabel('RMSE vs V*'); plt.title(f'{g[:-4]}, {label}'); plt.legend(); plt.tight_layout()
+        plt.savefig(f"episodes_{g[:-4]}_{label}.png",dpi=150); plt.close()
+
+if __name__=="__main__":
+    run("4moves",M4); run("8moves",M8)
