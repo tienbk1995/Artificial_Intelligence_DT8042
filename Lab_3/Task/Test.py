@@ -328,13 +328,60 @@ if __name__ == "__main__":
             print("---------End of Q-Learning----------------------------------------------------")
 
         print(f"---------------------End of Test: {grid_file}--------------------------------\n")
-# ===== Task 3c-e and Task 4 experiments =====
+# ===== Task 3b-e: uses ONLY the functions written above =====
+SEEDS = range(5)
 
+def run_task3(grid):
+    W,H,N,NA,T,Directions,Rewards,Terminals,Walls = Init_map(grid)
+    free = (Terminals[:,0]==0) & (Walls[:,0]==0)
+    V_opt,_ = value_iteration(1, T, Rewards, Terminals, Walls)
+    V_pi,_ = policy_iteration(1, T, Rewards, Terminals, Walls)
+    print("\n########", grid, "max |VI-PI| =", np.abs(V_opt-V_pi).max())
+
+    print("--- 3b: immediate reward")
+    for r in (-2, -0.4, -0.04, -0.001):
+        R = Rewards.copy(); R[Terminals==0] = r
+        V,P = value_iteration(1, T, R, Terminals, Walls)
+        V2,P2 = policy_iteration(1, T, R, Terminals, Walls)
+        maze = Directions[P.astype(int)]; maze[Walls==1]='W'; maze[Terminals==1]='G'
+        print("r =", r, "max |VI-PI| =", round(float(np.abs(V-V2).max()),8)); print(maze.reshape((H,W)))
+
+    # exact values of the fixed "always Right" policy, only used to measure the TD error
+    A = np.eye(N); b = Rewards[:,0].copy()
+    A[free] -= T[free,:,1]; b[Walls[:,0]==1] = 0
+    V_right = np.linalg.solve(A,b)
+
+    def rmse(V,ref): return np.sqrt(np.mean((V[:,0][free]-ref[free])**2))
+    def policy_ok(P):
+        q = np.stack([Rewards[:,0]+T[:,:,a]@V_opt[:,0] for a in range(NA)],1)
+        return 100*np.mean(q[np.arange(N),P[:,0].astype(int)][free] >= q.max(1)[free]-1e-6)
+
+    def test(label, episodes=20000, alpha=0.9, epsilon=0.5, td=True):
+        rows=[]
+        for seed in SEEDS:
+            np.random.seed(seed); e_td = np.nan
+            if td:
+                V,_ = TD_learning(episodes, alpha, 1, T, Rewards, Terminals, Walls)
+                e_td = rmse(V, V_right)
+            np.random.seed(seed)
+            V,P = Q_learning(episodes, epsilon, alpha, 1, T, Rewards, Terminals, Walls)
+            rows.append([e_td, rmse(V,V_opt[:,0]), policy_ok(P)])
+        t,q,p = np.mean(rows,axis=0)
+        print(f"{label}: TD {t:.3f} | Q {q:.3f} | policy {p:.1f}", flush=True)
+
+    print("--- 3c: defaults");           test("default")
+    print("--- 3d: alpha");              [test(f"alpha {a}", alpha=a) for a in (0.1,0.5,0.9)]
+    print("--- 3d: epsilon");            [test(f"epsilon {e}", epsilon=e, td=False) for e in (0,0.1,0.5,0.9,1.0)]
+    print("--- 3e: number of episodes"); [test(f"episodes {n}", episodes=n) for n in (100,500,1000,5000,20000,50000)]
+
+# ===== Task 4: diagonal moves (own code) =====
+import os, time, random, bisect
+import matplotlib; matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 M4 = {'L':(-1,0),'R':(1,0),'U':(0,-1),'D':(0,1)}
 # clockwise order: the noise goes to the two neighbouring directions (+-45 degrees)
 M8 = {'U':(0,-1),'UR':(1,-1),'R':(1,0),'DR':(1,1),'D':(0,1),'DL':(-1,1),'L':(-1,0),'UL':(-1,-1)}
-# Folder with the grid files (same folder that Init_map uses)
 GRID_DIR = "."
 GRIDS = ["grid1.txt","grid2.txt","grid3.txt"]
 
@@ -444,7 +491,6 @@ def show(m,V,P):
     g[m['wall']]='W'; g[m['term']]='G'
     print(np.round(V,3).reshape(m['H'],m['W'])); print(g.reshape(m['H'],m['W']))
 
-SEEDS = range(5)
 def avg(rows): return np.round(np.mean(rows,axis=0),3), np.round(np.std(rows,axis=0),3)
 
 def run(label, moves):
@@ -496,4 +542,6 @@ def run(label, moves):
         plt.savefig(f"episodes_{g[:-4]}_{label}.png",dpi=150); plt.close()
 
 if __name__=="__main__":
-    run("4moves",M4); run("8moves",M8)
+    for g in GRIDS:
+        run_task3(g)
+    run("8moves", M8)
